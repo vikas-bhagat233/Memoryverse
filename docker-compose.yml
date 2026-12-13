@@ -1,0 +1,100 @@
+name: memoryverse
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-development}
+  DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-memoryverse}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-memoryverse}
+  WEAVIATE_URL: ${WEAVIATE_URL:-http://weaviate:8080}
+  WEAVIATE_API_KEY: ${WEAVIATE_API_KEY:-}
+  WEAVIATE_GRPC_PORT: ${WEAVIATE_GRPC_PORT:-50051}
+  VECTOR_BACKEND: weaviate
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+  EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-sentence-transformers}
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+  ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+  FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+  MEMORY_HYBRID_ALPHA: ${MEMORY_HYBRID_ALPHA:-0.5}
+  AGENT_MAX_RETRIES: ${AGENT_MAX_RETRIES:-3}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-memoryverse}
+      POSTGRES_USER: ${POSTGRES_USER:-memoryverse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5433:5432"]   # 5433 on the host avoids clashing with a local PostgreSQL
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  weaviate:
+    image: cr.weaviate.io/semitechnologies/weaviate:1.27.6
+    restart: unless-stopped
+    command: ["--host", "0.0.0.0", "--port", "8080", "--scheme", "http"]
+    environment:
+      QUERY_DEFAULTS_LIMIT: 25
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"   # bound to 127.0.0.1 only; never expose publicly
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      DEFAULT_VECTORIZER_MODULE: none
+      ENABLE_MODULES: ""
+      CLUSTER_HOSTNAME: node1
+    volumes: [weaviate_data:/var/lib/weaviate]
+    ports: ["127.0.0.1:8080:8080", "127.0.0.1:50051:50051"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/v1/.well-known/ready || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment: *backend-env
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    depends_on:
+      postgres: {condition: service_healthy}
+      weaviate: {condition: service_healthy}
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health/ready').status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  mcp-server:
+    build: ./mcp-server
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8000
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8001
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["127.0.0.1:8001:8001"]
+    networks: [internal]
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      VITE_PROXY_TARGET: http://backend:8000
+    depends_on: [backend]
+    ports: ["127.0.0.1:5173:5173"]
+    networks: [internal]
+
+volumes:
+  pgdata:
+  weaviate_data:
+
+networks:
+  internal:

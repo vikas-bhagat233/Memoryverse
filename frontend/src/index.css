@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: #080C16;
+    color: #F8FAFC;
+  }
+
+  body {
+    @apply bg-bg text-txt font-sans antialiased selection:bg-primary/30 selection:text-txt;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.55;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-cyan/80 ring-offset-2 ring-offset-bg;
+  }
+
+  option {
+    background-color: #0B1120;
+    color: #F8FAFC;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: #8B5CF6;
+  }
+
+  input[type="date"] {
+    color-scheme: dark;
+  }
+
+  .date-input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    right: 0;
+    width: 2.25rem;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* Crisp dark scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2C3A50 #0B1120;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0B1120;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2C3A50;
+    border-radius: 9999px;
+    border: 2px solid #0B1120;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3E506B;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply rounded-xl border border-border/90 bg-card/85 shadow-card backdrop-blur-md;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 100%);
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-border bg-bg/95 px-3 py-2 text-sm text-txt placeholder:text-muted/75 transition-colors duration-150 hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30;
+  }
+
+  .code-block {
+    @apply overflow-x-auto rounded-lg border border-border/80 bg-[#060912] p-3 font-mono text-xs leading-relaxed text-slate-200;
+  }
+
+  .data-table-wrap {
+    @apply overflow-x-auto rounded-xl border border-border bg-card shadow-card;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+
+  .data-table thead {
+    @apply border-b border-border bg-elevated/80 text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+
+  .data-table th {
+    @apply whitespace-nowrap px-4 py-3;
+  }
+
+  .data-table td {
+    @apply px-4 py-3 text-slate-100;
+  }
+
+  .data-table tbody tr {
+    @apply border-t border-border/70 transition-colors duration-100 hover:bg-white/[0.04];
+  }
+}
+
+/* React Flow dark theme polish */
+.react-flow__attribution {
+  display: none;
+}
+
+.react-flow__controls {
+  border: 1px solid #263244;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.react-flow__controls button {
+  background: #111827;
+  color: #F8FAFC;
+  border-bottom: 1px solid #263244;
+  transition: background-color 150ms ease;
+}
+
+.react-flow__controls button:hover {
+  background: #1E293B;
+}
+
+.react-flow__controls button svg {
+  fill: #F8FAFC;
+}
+
+.react-flow__minimap {
+  border: 1px solid #263244;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.react-flow__edge-textbg {
+  rx: 4;
+  ry: 4;
+}
